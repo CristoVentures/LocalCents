@@ -1,0 +1,26 @@
+name: Deploy Documentation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'README.md'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv python install 3.11
+      - name: Install MkDocs dependencies
+        run: uv sync --group docs --frozen
+      - name: Deploy to GitHub Pages
+        run: uv run mkdocs gh-deploy --force

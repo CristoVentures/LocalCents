@@ -1,0 +1,137 @@
+[project]
+name = "localcents"
+version = "0.1.0"
+description = "Privacy-first PDF-to-CSV converter for bank and credit card statements, powered by local LLMs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Marcos del Cristo", email = "marcos.delcristo@gmail.com" },
+]
+keywords = ["pdf", "csv", "bank-statement", "llm", "pdfplumber", "ollama", "privacy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+]
+
+dependencies = [
+    "pypdf>=5.0,<7.0",
+    "pdfplumber>=0.11,<1.0",
+    "ollama>=0.4,<1.0",
+    "pydantic>=2.7,<3.0",
+    "pydantic-settings>=2.4,<3.0",
+    "polars>=1.0,<2.0",
+    "typer>=0.12,<1.0",
+    "rich>=13.0,<14.0",
+]
+
+[project.scripts]
+localcents = "localcents.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12"]
+build-backend = "uv_build"
+
+# ─── Dependency Groups (uv-native pattern) ───────────────────
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pytest-mock>=3.14",
+    "reportlab>=4.0",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+docs = [
+    "mkdocs-material>=9.5",
+    "mkdocstrings[python]>=0.25",
+]
+
+# ─── Ruff (Linter + Formatter) ───────────────────────────────
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+indent-width = 4
+src = ["src"]
+
+exclude = [
+    ".agent",
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    "__pypackages__",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific rules
+    "PT",   # flake8-pytest-style
+    "TCH",  # flake8-type-checking
+]
+fixable = ["ALL"]
+unfixable = []
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.isort]
+known-first-party = ["localcents"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/localcents/cli.py" = ["B008"]
+"tests/conftest.py" = ["TC003"]
+"src/localcents/pipeline.py" = ["TC003"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# ─── Mypy (Type Checker) ─────────────────────────────────────
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["pdfplumber.*", "ollama.*", "pypdf.*"]
+ignore_missing_imports = true
+
+# ─── Pytest ───────────────────────────────────────────────────
+[tool.pytest.ini_options]
+addopts = "--cov=src/localcents --cov-report=term-missing --cov-report=html --cov-fail-under=90"
+testpaths = ["tests"]
+markers = [
+    "integration: marks tests requiring Ollama running locally (deselect with '-m not integration')",
+]
+
+# ─── Coverage ─────────────────────────────────────────────────
+[tool.coverage.run]
+source = ["src/localcents"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.",
+    "if TYPE_CHECKING:",
+]

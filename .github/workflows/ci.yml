@@ -1,0 +1,73 @@
+# =============================================================================
+# LocalCents CI Pipeline — Parallel Quality Gates
+# =============================================================================
+# These jobs mirror scripts/precommit.sh (local development).
+# If you change a gate here, update precommit.sh too (and vice versa).
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: 01-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-python: true
+      - run: uv python install 3.11
+      - name: Sync dependencies
+        run: uv sync --frozen
+      - name: Ruff format check
+        run: uv run ruff format --check .
+      - name: Ruff lint check
+        run: uv run ruff check .
+
+  typecheck:
+    name: 02-typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-python: true
+      - run: uv python install 3.11
+      - name: Sync dependencies
+        run: uv sync --frozen
+      - name: Mypy strict type check
+        run: uv run mypy src/
+
+  unit_tests:
+    name: 03-unit_tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-python: true
+      - run: uv python install ${{ matrix.python-version }}
+      - name: Sync dependencies
+        run: uv sync --frozen
+      - name: Run unit tests with coverage
+        env:
+          PYTHONPATH: ${{ github.workspace }}/src
+        run: uv run pytest -v tests/unit --cov-report=xml -m "not integration"
+      - name: Generate Coverage Summary
+        if: always()
+        run: |
+          echo "## 🐍 Python Coverage (py${{ matrix.python-version }})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          uv run coverage report --format=markdown >> $GITHUB_STEP_SUMMARY || echo "_Coverage data not available_" >> $GITHUB_STEP_SUMMARY
